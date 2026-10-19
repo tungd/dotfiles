@@ -577,6 +577,11 @@ disabled.
 ;;; Generated autoloads from tterm-tmux.el
 
 (register-definition-prefixes "tterm-tmux" '("tterm-tmux-"))
+
+
+;;; Generated autoloads from dim-paper-theme.el
+
+(register-definition-prefixes "dim-paper-theme" '("td/dim-paper-"))
 
 
 ;;; Generated autoloads from amx.el

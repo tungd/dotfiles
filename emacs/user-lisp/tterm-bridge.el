@@ -124,6 +124,8 @@ without prompting."
 (declare-function tterm-module--close "tterm-module" (id))
 (declare-function tterm-module--history "tterm-module" (id offset count))
 (declare-function tterm-module--pull "tterm-module" (id displayed-version))
+(declare-function tterm-module--canvas-upload "tterm-module"
+                  (canvas bytes format width height))
 (declare-function tterm-module--profile-reset "tterm-module" ())
 (declare-function tterm-module--profile-enable "tterm-module" (enabled))
 (declare-function tterm-module--profile-report "tterm-module" ())
@@ -168,6 +170,11 @@ without prompting."
   "Pull serialized apply-plan from terminal ID as #[...] bytecode form."
   (tterm-bridge-ensure-module)
   (tterm-module--pull id displayed-version))
+
+(defun tterm-bridge-canvas-upload (canvas bytes format width height)
+      "Upload raw Kitty pixel BYTES to CANVAS using FORMAT and dimensions."
+      (tterm-bridge-ensure-module)
+      (tterm-module--canvas-upload canvas bytes format width height))
 
 (defun tterm-bridge-profile-reset ()
   "Reset OCaml pull-diff profiling counters."

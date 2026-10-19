@@ -751,6 +751,8 @@ Returns [BASE_VERSION TARGET_VERSION RESET OPS STATE]."
     (tterm--stop-redraw-request-timer))
   (when (fboundp 'tterm--stop-resize-timer)
     (tterm--stop-resize-timer))
+  (when (fboundp 'tterm--kitty-reset)
+    (tterm--kitty-reset))
   (setq-local tterm--terminal nil)
   (setq-local tterm--title nil)
   (setq-local tterm--last-redraw-change-time nil))

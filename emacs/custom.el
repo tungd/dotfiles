@@ -207,6 +207,8 @@
      "4fda8201465755b403a33e385cf0f75eeec31ca8893199266a6aeccb4adedfa4" default))
  '(epg-gpg-program "/usr/local/MacGPG2/bin/gpg2")
  '(go-ts-indent-offset 2 nil nil "Customized with use-package go-ts-mode")
+ '(newsticker-url-list
+   '(("OCaml Planet" "https://ocaml.org/planet.xml" nil nil nil)))
  '(package-selected-packages
    '(avy citre color-theme-sanityinc-solarized consult crux d2-mode diff-hl
          doom-themes drepl envrc expreg folio-theme gdshader-mode gptel
@@ -224,3 +226,22 @@
            (lambda nil (org-babel-tangle)
              (byte-recompile-file "~/.config/emacs/init.el"))
            nil t))))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(completions-highlight ((t :inherit region)))
+ '(diff-hl-change ((t (:inherit nil :background unspecified :foreground "#573e00"))))
+ '(diff-hl-delete ((t (:inherit nil :background unspecified :foreground "#850000"))))
+ '(diff-hl-insert ((t (:inherit nil :background unspecified :foreground "#004e00"))))
+ '(eglot-code-action-indicator-face ((t :weight normal)))
+ '(eglot-highlight-symbol-face ((t :weight normal)))
+ '(eglot-inlay-hint-face ((t :height 1.0 :inherit font-lock-comment-face)))
+ '(font-lock-comment-delimiter-face ((t :slant normal)))
+ '(font-lock-comment-face ((t :slant normal)))
+ '(font-lock-constant-face ((t :slant normal)))
+ '(font-lock-string-face ((t :slant normal)))
+ '(fringe ((t :inherit line-number :background unspecified)))
+ '(line-number ((t :slant normal :weight normal)))
+ '(line-number-current-line ((t :slant normal :weight normal))))

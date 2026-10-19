@@ -8,6 +8,7 @@
     "Directory containing tterm apply Lisp files."))
 
 (require 'cl-lib)
+(require 'image)
 (require 'tterm-copy-mode (expand-file-name "tterm-copy-mode" tterm-apply--directory))
 (require 'tterm-osc (expand-file-name "tterm-osc" tterm-apply--directory))
 (require 'tterm-profiling (expand-file-name "tterm-profiling" tterm-apply--directory))
@@ -36,6 +37,12 @@
 
 (defvar-local tterm--simple-row-prefix 0
   "Number of leading rows known to be fixed-width simple rows.")
+
+(defvar-local tterm--kitty-images nil
+  "Hash table mapping Kitty image IDs to Emacs image descriptors.")
+
+(defvar-local tterm--kitty-placements nil
+  "Hash table mapping Kitty placement IDs to screen placement vectors.")
 
 (defun tterm--clamp-buffer-position (position)
   "Clamp POSITION to the current buffer."
@@ -98,6 +105,169 @@
 (declare-function tterm--decode-apply-row-run-text "tterm" (text count cols))
 (declare-function tterm--handle-osc-op "tterm-osc" (op))
 (declare-function tterm--set-title "tterm-osc" (payload))
+(declare-function tterm-bridge-canvas-upload "tterm-bridge"
+                  (canvas bytes format width height))
+
+(defun tterm--kitty-ensure-state ()
+  "Initialize the current buffer's Kitty image and placement maps."
+  (unless (hash-table-p tterm--kitty-images)
+    (setq-local tterm--kitty-images (make-hash-table :test #'eql)))
+  (unless (hash-table-p tterm--kitty-placements)
+    (setq-local tterm--kitty-placements (make-hash-table :test #'eql))))
+
+(defun tterm--kitty-delete-placement-overlay (placement)
+  "Delete the display overlay stored in PLACEMENT."
+  (when (and (vectorp placement) (> (length placement) 5))
+    (let ((overlay (aref placement 5)))
+      (when (overlayp overlay)
+        (delete-overlay overlay))
+      (aset placement 5 nil))))
+
+(defun tterm--kitty-reset ()
+  "Discard Kitty image state and display overlays in the current buffer."
+  (when (hash-table-p tterm--kitty-placements)
+    (maphash (lambda (_id placement)
+               (tterm--kitty-delete-placement-overlay placement))
+             tterm--kitty-placements)
+    (clrhash tterm--kitty-placements))
+  (when (hash-table-p tterm--kitty-images)
+    (clrhash tterm--kitty-images)))
+
+(defun tterm--kitty-create-image (format width height encoded)
+  "Create an Emacs image for Kitty FORMAT, dimensions, and base64 ENCODED data.
+Raw RGB/RGBA images use Emacs 32 canvas images and the native canvas uploader;
+PNG images use Emacs' built-in image decoder. Unsupported image types are
+ignored without interrupting terminal redraw."
+  (condition-case nil
+      (let ((bytes (base64-decode-string encoded)))
+        (pcase format
+          ((or 24 32)
+           (when (and (image-type-available-p 'canvas)
+                      (fboundp 'canvas-refresh))
+             (let ((canvas
+                    (list 'image :type 'canvas
+                          :id (make-symbol "tterm-kitty-canvas")
+                          :data-width width :data-height height)))
+               (when (tterm-bridge-canvas-upload
+                      canvas bytes format width height)
+                 canvas))))
+          (100
+           (when (image-type-available-p 'png)
+             (create-image bytes 'png t :scale 1)))
+          (_ nil)))
+    (error nil)))
+
+(defun tterm--kitty-apply-upload (op)
+  "Apply Kitty image upload OP."
+  (tterm--kitty-ensure-state)
+  (let* ((image-id (aref op 2))
+         (format (aref op 3))
+         (width (aref op 4))
+         (height (aref op 5))
+         (image (tterm--kitty-create-image format width height (aref op 6))))
+    (puthash image-id (vector format width height image) tterm--kitty-images)))
+
+(defun tterm--kitty-apply-place (op)
+  "Apply Kitty placement OP."
+  (tterm--kitty-ensure-state)
+  (let ((placement-id (aref op 2)))
+    (tterm--kitty-remove-placement placement-id)
+    (puthash placement-id
+             (vector (aref op 3) (max 0 (aref op 4)) (max 0 (aref op 5))
+                     (max 0 (aref op 6)) (max 0 (aref op 7)) nil)
+             tterm--kitty-placements)))
+
+(defun tterm--kitty-remove-placement (placement-id)
+  "Remove Kitty placement PLACEMENT-ID, including its Emacs overlay."
+  (when (hash-table-p tterm--kitty-placements)
+    (let ((placement (gethash placement-id tterm--kitty-placements)))
+      (when placement
+        (tterm--kitty-delete-placement-overlay placement)
+        (remhash placement-id tterm--kitty-placements)))))
+
+(defun tterm--kitty-delete-image (image-id)
+  "Delete Kitty IMAGE-ID and all placements that refer to it."
+  (tterm--kitty-ensure-state)
+  (let (placement-ids)
+    (maphash (lambda (placement-id placement)
+               (when (= image-id (aref placement 0))
+                 (push placement-id placement-ids)))
+             tterm--kitty-placements)
+    (dolist (placement-id placement-ids)
+      (tterm--kitty-remove-placement placement-id)))
+  (remhash image-id tterm--kitty-images))
+
+(defun tterm--kitty-cell-pixels ()
+  "Return the current frame's terminal cell size as (WIDTH . HEIGHT)."
+  (let* ((window (get-buffer-window (current-buffer) t))
+         (frame (if (window-live-p window) (window-frame window) (selected-frame))))
+    (cons (max 1 (frame-char-width frame))
+          (max 1 (frame-char-height frame)))))
+
+(defun tterm--kitty-image-pixels (image-entry)
+  "Return pixel dimensions for Kitty IMAGE-ENTRY when available."
+  (let* ((width (aref image-entry 1))
+         (height (aref image-entry 2))
+         (image (aref image-entry 3))
+         (frame (selected-frame))
+         (native-size
+          (when (and image (or (<= width 0) (<= height 0))
+                     (display-graphic-p frame))
+            (condition-case nil
+                (image-size image t)
+              (error nil)))))
+    (cons (if (> width 0) width (if native-size (car native-size) 1))
+          (if (> height 0) height (if native-size (cdr native-size) 1)))))
+
+(defun tterm--kitty-render-placement (placement)
+  "Refresh PLACEMENT's overlay using its current buffer cell coordinates."
+  (tterm--kitty-delete-placement-overlay placement)
+  (let* ((image-entry (gethash (aref placement 0) tterm--kitty-images))
+         (image (and image-entry (aref image-entry 3)))
+         (row (+ (aref placement 1) (tterm--row-offset)))
+         (col (aref placement 2))
+         (cell-pixels (tterm--kitty-cell-pixels))
+         (image-pixels (and image-entry
+                            (tterm--kitty-image-pixels image-entry)))
+         (columns (if (> (aref placement 3) 0)
+                      (aref placement 3)
+                    (if image-pixels
+                        (max 1 (ceiling (car image-pixels) (car cell-pixels)))
+                      1)))
+         (rows (if (> (aref placement 4) 0)
+                   (aref placement 4)
+                 (if image-pixels
+                     (max 1 (ceiling (cdr image-pixels) (cdr cell-pixels)))
+                   1)))
+         (terminal-rows (and tterm--terminal (tterm-rows tterm--terminal)))
+         (terminal-cols (and tterm--terminal (tterm-cols tterm--terminal))))
+    (when (and image-entry image terminal-rows terminal-cols
+               (>= row 0) (< row (+ (tterm--row-offset) terminal-rows))
+               (>= col 0) (< col terminal-cols)
+               (> columns 0) (> rows 0))
+      (let* ((columns (min columns (- terminal-cols col)))
+             (row-position (save-excursion
+                             (tterm--goto-row row nil)
+                             (move-to-column col)
+                             (point)))
+             (end-position (save-excursion
+                             (goto-char row-position)
+                             (move-to-column (+ col columns))
+                             (point))))
+        (when (< row-position end-position)
+          (let ((overlay (make-overlay row-position end-position nil t t)))
+            (overlay-put overlay 'display image)
+            (overlay-put overlay 'priority 1000)
+            (overlay-put overlay 'tterm-kitty-placement t)
+            (aset placement 5 overlay)))))))
+
+(defun tterm--kitty-refresh-placements ()
+  "Recompute Kitty display overlays after terminal buffer mutations."
+  (when (and (hash-table-p tterm--kitty-placements)
+             (> (hash-table-count tterm--kitty-placements) 0))
+    (maphash (lambda (_id placement)
+               (tterm--kitty-render-placement placement))
+             tterm--kitty-placements)))
 
 (defun tterm--apply-op-data (id ops)
   "Apply decoded apply OPS to the terminal buffer for terminal ID."
@@ -155,14 +325,23 @@
                        (tterm--apply-profile-inc :link-ops)
                        (tterm--apply-profile-time :link-ms
                          (tterm--apply-link-ops (aref op 1))))
+                      ('K
+                       (pcase (aref op 1)
+                         ('I (tterm--kitty-apply-upload op))
+                         ('P (tterm--kitty-apply-place op))
+                         ('X (tterm--kitty-remove-placement (aref op 2)))
+                         ('D (tterm--kitty-delete-image (aref op 2)))
+                         ('C (tterm--kitty-reset))))
                       ('U nil)
                       ('X (message "Terminal exited with status %d" (aref op 1)))
-                      (_ nil))))))
+                      (_ nil)))
+                  (tterm--kitty-refresh-placements))))
             (tterm--sync-point-to-cursor))
         (tterm--restore-copy-mode-point-state copy-mode-point-state)))))
 
 (defun tterm--initialize-screen (rows cols)
   "Initialize the current buffer to ROWS x COLS spaces."
+  (tterm--kitty-reset)
   (let ((line (make-string cols ?\s))
         (inhibit-redisplay t)
         (inhibit-read-only t)
