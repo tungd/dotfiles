@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link the two LOOP skills into the supported local agent discovery roots."""
+"""Install human-in-the-loop feature development and retire owned predecessor links."""
 
 import argparse
 from datetime import datetime, timezone
@@ -8,7 +8,8 @@ import tempfile
 
 
 SOURCE = Path(__file__).resolve().parent
-NAMES = ("loop-plan", "loop-execute")
+NAMES = ("human-in-the-loop-feature-dev",)
+RETIRED_NAMES = ("loop-plan", "loop-execute", "checkpoint-gates", "helix")
 ROOTS = (
     ".agents/skills",  # AA discovers this directly.
     ".codex/skills",
@@ -19,11 +20,11 @@ ROOTS = (
 )
 
 
-def links(home):
+def links(home, names=NAMES):
     for root in ROOTS:
-        for name in NAMES:
+        for name in names:
             yield home / root / name, SOURCE / name
-    for name in NAMES:
+    for name in names:
         yield (
             home / ".config/opencode/commands" / f"{name}.md",
             SOURCE / "commands" / f"{name}.md",
@@ -44,29 +45,42 @@ def main():
 
     pending = [(path, source) for path, source in targets
                if not (path.is_symlink() and path.resolve() == source)]
+    retired = [path for path, source in links(home, RETIRED_NAMES)
+               if path.is_symlink() and path.resolve() == source]
     if args.check:
         for path, _ in pending:
             print(f"MISMATCH {path}")
-        if not pending:
+        for path in retired:
+            print(f"RETIRED {path}")
+        if not pending and not retired:
             print(f"OK: all {len(targets)} links resolve to {SOURCE}")
-        return int(bool(pending))
+        return int(bool(pending or retired))
 
     backup = None
+
+    def save(path):
+        nonlocal backup
+        if backup is None:
+            backup_root = home / ".local/state/feature-dev-skills/backups"
+            backup_root.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-")
+            backup = Path(tempfile.mkdtemp(prefix=stamp, dir=backup_root))
+            print(f"Backup: {backup}")
+        saved = backup / path.relative_to(home)
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        path.rename(saved)
+
     for path, source in pending:
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists() or path.is_symlink():
-            if backup is None:
-                backup_root = home / ".local/state/loop-skills/backups"
-                backup_root.mkdir(parents=True, exist_ok=True)
-                stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-")
-                backup = Path(tempfile.mkdtemp(prefix=stamp, dir=backup_root))
-                print(f"Backup: {backup}")
-            saved = backup / path.relative_to(home)
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            path.rename(saved)
+            save(path)
         path.symlink_to(source, target_is_directory=source.is_dir())
         print(f"Linked {path} -> {source}")
-    print(f"OK: {len(pending)} links installed; {len(targets) - len(pending)} already current")
+    for path in retired:
+        save(path)
+        print(f"Retired {path}")
+    print(f"OK: {len(pending)} links installed; {len(targets) - len(pending)} already current; "
+          f"{len(retired)} legacy links retired")
     return 0
 
 

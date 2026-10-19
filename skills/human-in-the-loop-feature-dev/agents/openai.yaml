@@ -1,0 +1,4 @@
+interface:
+  display_name: "Human-in-the-Loop Feature Dev"
+  short_description: "Build features with human review and portable handoffs"
+  default_prompt: "Use $human-in-the-loop-feature-dev to plan, implement, hand off, or resume this work through small reviewed checkpoints."
