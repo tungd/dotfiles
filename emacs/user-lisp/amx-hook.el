@@ -7,7 +7,7 @@
 (defun amx-hook-main ()
   "Record the JSON on standard input without requiring a running GUI Emacs.
 Never emit agent context or grant permissions.  Permissions remain under
-the agent's native UI until the person answers from AMX or tterm."
+the agent's native UI until the person answers from AMX or its terminal."
   (let* ((amx-state-directory (or (getenv "AMX_STATE_DIRECTORY") amx-state-directory))
          (id (getenv "AMX_TASK_ID"))
          (generation (getenv "AMX_GENERATION"))

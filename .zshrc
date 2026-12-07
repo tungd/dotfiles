@@ -11,7 +11,7 @@ if [[ ! -o login && -x /usr/libexec/path_helper ]]; then
   eval "$(/usr/libexec/path_helper -s)"
 fi
 
-# Core paths for non-login interactive shells such as tterm.
+# Core paths for non-login interactive shells.
 path=(
   /opt/local/bin
   /opt/local/sbin
@@ -103,7 +103,6 @@ alias g=git
 alias e="emacsclient -n"
 alias s="scv"
 alias diff="diff --color -u"
-alias tterm="tmux -L tterm-default-local attach -t tterm-default"
 
 notify() {
   osascript -e "display notification \"$2\" with title \"$1\""
@@ -157,11 +156,11 @@ export PATH="/Users/tung/.local/bin:$PATH"
 path=(/opt/local/bin /opt/local/sbin $path)
 typeset -U path PATH
 
-# tterm current-directory tracking (OSC 7)
-tterm_osc7_cwd() {
+# Report the working directory to the terminal via OSC 7.
+report_terminal_cwd() {
   printf '\e]7;file://%s%s\a' "${HOST:-localhost}" "$PWD"
 }
-add-zsh-hook precmd tterm_osc7_cwd
+add-zsh-hook precmd report_terminal_cwd
 
 # The next line updates PATH for the Google Cloud SDK.
 if [ -f '/Users/tung/Downloads/google-cloud-sdk/path.zsh.inc' ]; then . '/Users/tung/Downloads/google-cloud-sdk/path.zsh.inc'; fi

@@ -21,8 +21,8 @@
 
 (cl-defun amx-session--run (argv &key input allow-failure (directory default-directory))
   "Run literal ARGV with optional INPUT and a bounded wait.
-Only management commands use Lisp pipes.  Agent PTY I/O belongs to tmux
-and tterm's native runtime.  Return (EXIT-CODE . OUTPUT)."
+Only management commands use Lisp pipes.  Agent PTY I/O belongs to tmux.
+Return (EXIT-CODE . OUTPUT)."
   (let ((default-directory directory) process
         (output (generate-new-buffer " *amx-command*"))
         (errors (generate-new-buffer " *amx-errors*")))
@@ -327,7 +327,7 @@ Return an exact fingerprint so a changed prompt cannot receive an old answer."
     (amx-store-event id (plist-get task :generation) "answered" (list :value value))))
 
 (defun amx-session-stop (id)
-  "Explicitly stop ID.  Closing an attached tterm buffer never calls this."
+  "Explicitly stop ID.  Closing an attachment leaves the session running."
   (let* ((task (amx-store-read id)) (owned (amx-session--pane task)))
     (setq task (plist-put task :state "stopped") task (plist-put task :summary "Stopped"))
     (amx-store-save task)

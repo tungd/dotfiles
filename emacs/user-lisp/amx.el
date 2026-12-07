@@ -1,4 +1,4 @@
-;;; amx.el --- AMX-style coding agent workspace on tterm -*- lexical-binding: t; -*-
+;;; amx.el --- AMX-style coding agent workspace -*- lexical-binding: t; -*-
 ;; Copyright (C) 2026
 ;; SPDX-License-Identifier: MIT
 ;; Version: 0.3.0
@@ -7,7 +7,7 @@
 
 ;;; Commentary:
 ;; AMX interaction model, implemented independently in Emacs Lisp.  Agent
-;; sessions survive closing tterm and exiting Emacs.  The main view remains
+;; sessions survive closing the terminal and exiting Emacs.  The main view remains
 ;; a compact list; a bottom card and composer expose the selected task.
 
 ;;; Code:
@@ -16,9 +16,8 @@
 (require 'hl-line)
 (require 'project)
 
-(declare-function tterm-start-process "tterm" (program args &optional cwd))
-(declare-function tterm-tmux-wrap-launch "tterm-tmux" (launch))
-(defvar tterm-process-launch-functions)
+(declare-function term-char-mode "term" ())
+(defvar term-raw-map)
 (defconst amx--worker-file (expand-file-name "amx-worker.el" (file-name-directory amx-session--hook-file)))
 (defvar amx--timer nil)
 (defvar amx--tasks nil)
@@ -390,21 +389,31 @@
                 (setq amx--card-id (plist-get task :id) amx--card-kind 'conversation)))))
 
 (defun amx-attach ()
-  "Attach through tterm to the selected durable agent."
+  "Attach to the selected agent's tmux session."
   (interactive)
-  (let* ((task (amx--selected)) (id (plist-get task :id))
-         (existing (cl-find-if (lambda (buffer) (with-current-buffer buffer (equal amx--attachment-id id))) (buffer-list))))
+  (let* ((task (amx--selected))
+         (id (plist-get task :id))
+         (existing (cl-find-if (lambda (buffer)
+                                 (with-current-buffer buffer
+                                   (and (equal amx--attachment-id id)
+                                        (process-live-p (get-buffer-process buffer)))))
+                               (buffer-list))))
     (unless (plist-get (amx-session-status (amx-store-read id)) :alive)
       (user-error "Agent is stopped; r resumes its conversation"))
-    (if existing (pop-to-buffer existing)
-      (require 'tterm)
-      (let ((tterm-process-launch-functions (remq #'tterm-tmux-wrap-launch tterm-process-launch-functions)))
-        (tterm-start-process amx-tmux-program
-                             (list "-L" (plist-get task :socket) "attach-session" "-t" (plist-get task :session))
-                             (plist-get task :cwd)))
-      (setq-local amx--attachment-id id)
-      (rename-buffer (format "*AMX %s*" (plist-get task :title)) t)
-      (local-set-key (kbd "C-c C-o") #'amx))))
+    (if existing
+        (pop-to-buffer existing)
+      (let* ((default-directory (file-name-as-directory (plist-get task :cwd)))
+             (buffer (make-term (format "AMX %s" id) amx-tmux-program nil
+                                "-L" (or (plist-get task :socket) amx-tmux-socket)
+                                "attach-session" "-t" (plist-get task :session))))
+        (with-current-buffer buffer
+          (setq-local amx--attachment-id id
+                      term-raw-map (copy-keymap term-raw-map))
+          (keymap-set term-raw-map "C-c C-o" #'amx)
+          (term-char-mode)
+          (set-process-query-on-exit-flag (get-buffer-process buffer) nil)
+          (rename-buffer (format "*AMX %s*" (plist-get task :title)) t))
+        (pop-to-buffer buffer)))))
 
 (defun amx-diff ()
   (interactive)
@@ -515,7 +524,7 @@
 
 ;;;###autoload
 (defun amx ()
-  "Open the AMX-style agent overview powered by tterm."
+  "Open the AMX coding agent overview."
   (interactive)
   (unless amx--project-directory
     (setq amx--project-directory (if-let* ((project (project-current))) (project-root project) default-directory)))

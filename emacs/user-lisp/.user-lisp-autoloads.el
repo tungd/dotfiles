@@ -303,85 +303,6 @@ disabled.
 (register-definition-prefixes "td-completing-read" '("td-"))
 
 
-;;; Generated autoloads from tterm.el
-
-(autoload 'tterm-start-process "tterm"
-"Start PROGRAM with literal ARGS in a native-owned terminal at CWD.
-
-(fn PROGRAM ARGS &optional CWD)")
-(autoload 'tterm "tterm"
-"Create a terminal whose process and bulk I/O are owned by the native module.
-With prefix REMOTE, prompt for an SSH host.
-
-(fn &optional REMOTE)" t)
-(autoload 'tterm-dashboard "tterm-dashboard" nil t)
-(register-definition-prefixes "tterm" '("desktop-save-buffer" "tterm-"))
-
-
-;;; Generated autoloads from tterm-apply.el
-
-(register-definition-prefixes "tterm-apply" '("tterm--"))
-
-
-;;; Generated autoloads from tterm-bridge.el
-
-(register-definition-prefixes "tterm-bridge" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-consult.el
-
-(autoload 'tterm-consult-register-source "tterm-consult"
-"Register `tterm-consult-source' with Consult when available." t)
-(register-definition-prefixes "tterm-consult" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-copy-mode.el
-
-(register-definition-prefixes "tterm-copy-mode" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-dashboard.el
-
-(autoload 'tterm-dashboard-refresh "tterm-dashboard"
-"Refresh the tterm dashboard buffer.
-When called from a non-dashboard buffer, target
-`tterm-dashboard-buffer-name' instead of the current buffer." t)
-(autoload 'tterm-dashboard "tterm-dashboard"
-"Open the tterm dashboard." t)
-(register-definition-prefixes "tterm-dashboard" '("tterm-dashboard-"))
-
-
-;;; Generated autoloads from tterm-input.el
-
-(autoload 'tterm-send-region "tterm-input"
-"Send the text between START and END to a tterm buffer.
-From a tterm buffer, send straight to the current terminal.
-Otherwise prompt for a target with completion, send there, and select it.
-With prefix STAY non-nil, send without changing the selected buffer.
-
-Bind this globally, not in `tterm-mode': the common case is selecting a
-region in a diff or source buffer, so a tterm-local binding would never
-fire.
-
-(fn START END &optional STAY)" t)
-(register-definition-prefixes "tterm-input" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-mode.el
-
-(register-definition-prefixes "tterm-mode" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-osc.el
-
-(register-definition-prefixes "tterm-osc" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-profiling.el
-
-(register-definition-prefixes "tterm-profiling" '("tterm--"))
-
-
 ;;; Generated autoloads from icloud-mode.el
 
 (defvar icloud-mode nil
@@ -531,61 +452,13 @@ penultimate step during initialization." t)
 (register-definition-prefixes "markdown-adaptive-ts-mode" '("markdown-adaptive-"))
 
 
-;;; Generated autoloads from tterm-attention.el
-
-(autoload 'tterm-jump-next-notification "tterm-attention"
-"Jump to the next tterm pane with unread terminal notifications." t)
-(defvar tterm-attention-mode nil
-"Non-nil if Tterm-Attention mode is enabled.
-See the `tterm-attention-mode' command
-for a description of this minor mode.
-Setting this variable directly does not take effect;
-either customize it (see the info node `Easy Customization')
-or call the function `tterm-attention-mode'.")
-(custom-autoload 'tterm-attention-mode "tterm-attention" nil)
-(autoload 'tterm-attention-mode "tterm-attention"
-"Show and refresh notification summaries across terminal buffers.
-
-This is a global minor mode.  If called interactively, toggle the
-`Tterm-Attention mode' mode.  If the prefix argument is positive, enable
-the mode, and if it is zero or negative, disable the mode.
-
-If called from Lisp, toggle the mode if ARG is `toggle'.  Enable the
-mode if ARG is nil, omitted, or is a positive number.  Disable the mode
-if ARG is a negative number.
-
-To check whether the minor mode is enabled in the current buffer,
-evaluate `(default-value \\='tterm-attention-mode)'.
-
-The mode's hook is called both when the mode is enabled and when it is
-disabled.
-
-(fn &optional ARG)" t)
-(register-definition-prefixes "tterm-attention" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-process.el
-
-(register-definition-prefixes "tterm-process" '("tterm-"))
-
-
-;;; Generated autoloads from tterm-ssh.el
-
-(register-definition-prefixes "tterm-ssh" '("tterm-ssh-wrap-launch"))
-
-
-;;; Generated autoloads from tterm-tmux.el
-
-(register-definition-prefixes "tterm-tmux" '("tterm-tmux-"))
-
-
 ;;; Generated autoloads from dim-paper-theme.el
 
 (register-definition-prefixes "dim-paper-theme" '("td/dim-paper-"))
 
 
 ;;; Generated autoloads from amx.el
-(autoload 'amx "amx" "Open the AMX agent overview powered by tterm." t)
+(autoload 'amx "amx" "Open the AMX coding agent overview." t)
 
 (autoload 'amx-handoff "amx-context" "Hand Emacs context to a new or existing AMX task." t)
 
