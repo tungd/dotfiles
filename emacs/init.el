@@ -804,6 +804,23 @@ With prefix argument FORCE, rebuild every configured grammar."
   :ensure nil
   :mode ("\\.md\\'" . markdown-adaptive-ts-mode))
 
+(use-package pele
+  :vc (:url "https://github.com/LuciusChen/pele.el" :rev "v0.0.1")
+  :defer t
+  :custom
+  (pele-module-auto-install 'download))
+
+(use-package pele-markdown
+  :commands pele-markdown-mode
+  :init
+  (defun td/markdown-enable-mermaid ()
+    "Show inline Mermaid diagrams in graphical Markdown buffers."
+    (when (and (display-graphic-p)
+               (image-type-available-p 'svg)
+               (fboundp 'module-load))
+      (pele-markdown-mode 1)))
+  :hook (markdown-ts-mode . td/markdown-enable-mermaid))
+
 ;;;; Auto completion
 
 ;; I use auto completion sparingly.
