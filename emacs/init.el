@@ -36,32 +36,6 @@
   :functions (override-global-mode bind-key--remove)
   :hook (after-init . override-global-mode))
 
-(defconst td/extra-exec-path
-  '("/opt/local/bin"
-    "/opt/local/sbin"
-    "/usr/local/bin"
-    "~/Library/Python/3.14/bin"
-    "~/Library/pnpm/bin"
-    "~/.local/bin"
-    "~/.opam/default/bin"
-    "~/.claude/local")
-  "Stable executable directories to prepend to Emacs process search paths.")
-
-(let ((extra-exec-path
-       (delq nil
-             (mapcar (lambda (path)
-                       (let ((expanded (directory-file-name
-                                        (expand-file-name path))))
-                         (when (file-directory-p expanded) expanded)))
-                     td/extra-exec-path))))
-  (setq exec-path (delete-dups (append extra-exec-path exec-path)))
-  (setenv "PATH"
-          (string-join
-           (delete-dups
-            (append extra-exec-path
-                    (split-string (or (getenv "PATH") "") path-separator t)))
-           path-separator)))
-
 ;;; Defaults
 
 ;; Personal information that some package use:

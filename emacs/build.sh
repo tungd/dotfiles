@@ -5,6 +5,7 @@
 # Usage:
 #   ./emacs/build.sh             # Build / update Emacs
 #   FORCE_CONFIG=1 ./emacs/build.sh  # Force re-running ./configure
+#   NPROC=1 ./emacs/build.sh       # Build with one make job
 #
 set -euo pipefail
 
@@ -13,7 +14,9 @@ APP_DIR="${APP_DIR:-$HOME/Applications/Emacs.app}"
 INSTALL_PREFIX="${INSTALL_PREFIX:-$HOME/.local}"
 REPO_URL="${REPO_URL:-https://github.com/emacs-mirror/emacs.git}"
 BRANCH="${BRANCH:-master}"
-NPROC="$(sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+NPROC="${NPROC:-$(sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
+MACPORTS_PATH="/opt/local/bin:/opt/local/sbin"
+SYSTEM_PATH="/usr/bin:/bin:/usr/sbin:/sbin"
 
 echo "============================================="
 echo " Emacs Bootstrap & Build Script"
@@ -75,7 +78,7 @@ fi
 cd "$BUILD_DIR"
 
 # 3. Environment configuration for MacPorts headers & libraries
-export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
+export PATH="$MACPORTS_PATH:$PATH"
 export PKG_CONFIG_PATH="/opt/local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 export CC="clang"
 export CFLAGS="-O2 -I/opt/local/include -I/opt/local/include/gcc15"
@@ -128,6 +131,16 @@ chmod -R u+w "$APP_DIR"
 echo "==> Ensuring bundled .elc files are newer than .el.gz..."
 find "$APP_DIR" -name "*.elc" -exec touch {} +
 
+# Give Finder-launched native compilation GCC's support libraries before init.
+GCC_LIBRARY="$(/opt/local/bin/gcc-mp-15 -print-libgcc-file-name)"
+APP_PLIST="$APP_DIR/Contents/Info.plist"
+if ! /usr/bin/plutil -type LSEnvironment "$APP_PLIST" >/dev/null 2>&1; then
+    /usr/bin/plutil -insert LSEnvironment -dictionary "$APP_PLIST"
+fi
+APP_LIBRARY_PATH="$(/usr/bin/plutil -extract LSEnvironment.LIBRARY_PATH raw -o - "$APP_PLIST" 2>/dev/null || true)"
+/usr/bin/plutil -replace LSEnvironment.LIBRARY_PATH \
+    -string "${GCC_LIBRARY%/*}${APP_LIBRARY_PATH:+:$APP_LIBRARY_PATH}" "$APP_PLIST"
+
 # Ad-hoc codesign to avoid macOS gatekeeper warnings
 echo "==> Ad-hoc codesigning $APP_DIR..."
 /usr/bin/codesign --force --deep --sign - "$APP_DIR"
@@ -139,12 +152,14 @@ rm -f "$INSTALL_PREFIX/bin/emacs" "$INSTALL_PREFIX/bin/emacsclient"
 
 cat << EOF > "$INSTALL_PREFIX/bin/emacs"
 #!/bin/sh
+export PATH="$MACPORTS_PATH:\${PATH:-$SYSTEM_PATH}"
 exec "$APP_DIR/Contents/MacOS/Emacs" "\$@"
 EOF
 chmod +x "$INSTALL_PREFIX/bin/emacs"
 
 cat << EOF > "$INSTALL_PREFIX/bin/emacsclient"
 #!/bin/sh
+export PATH="$MACPORTS_PATH:\${PATH:-$SYSTEM_PATH}"
 exec "$APP_DIR/Contents/MacOS/bin/emacsclient" "\$@"
 EOF
 chmod +x "$INSTALL_PREFIX/bin/emacsclient"

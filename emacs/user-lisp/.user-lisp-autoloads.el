@@ -455,6 +455,13 @@ penultimate step during initialization." t)
 ;;; Generated autoloads from dim-paper-theme.el
 
 (register-definition-prefixes "dim-paper-theme" '("td/dim-paper-"))
+
+
+;;; Generated autoloads from amx.el
+
+(autoload 'amx "amx"
+"Open the AMX coding agent overview." t)
+(register-definition-prefixes "amx" '("amx-"))
 
 
 ;;; Generated autoloads from amx.el
