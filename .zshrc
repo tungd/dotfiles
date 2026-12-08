@@ -143,9 +143,6 @@ export PATH="$WASMTIME_HOME/bin:$PATH"
 # NPM global bin (added by Qwen Code installer)
 export PATH="$HOME/.npm-global/bin:$PATH"
 
-# opencode
-export PATH=/Users/tung/.opencode/bin:$PATH
-
 # Added by Antigravity IDE
 export PATH="/Users/tung/.antigravity-ide/antigravity-ide/bin:$PATH"
 
@@ -167,3 +164,7 @@ if [ -f '/Users/tung/Downloads/google-cloud-sdk/path.zsh.inc' ]; then . '/Users/
 
 # The next line enables shell command completion for gcloud.
 if [ -f '/Users/tung/Downloads/google-cloud-sdk/completion.zsh.inc' ]; then . '/Users/tung/Downloads/google-cloud-sdk/completion.zsh.inc'; fi
+
+# Biddi Android SDK and pinned Flutter
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$HOME/.local/share/flutter/3.35.7/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"

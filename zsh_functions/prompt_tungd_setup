@@ -8,6 +8,10 @@ virtualenv_info() {
 prompt_tungd_precmd() {
   vcs_info
 
+  # %n can be empty when Zsh cannot resolve the account name.
+  local prompt_user=${USERNAME:-${USER:-$LOGNAME}}
+  prompt_user=${prompt_user//\%/%%}
+
   local git_segment=
   if [[ -n "$vcs_info_msg_0_" ]]; then
     local git_info="$vcs_info_msg_0_"
@@ -17,7 +21,7 @@ prompt_tungd_precmd() {
   fi
 
   if [[ ${terminfo[colors]:-0} -ge 8 ]]; then
-    PROMPT="%F{red}%n%f@%F{yellow}%m%f in %F{green}%~/%f${git_segment}"$'\n› '
+    PROMPT="%F{red}${prompt_user}%f@%F{yellow}%m%f in %F{green}%~/%f${git_segment}"$'\n› '
     RPROMPT=''
   else
     PROMPT="%~/${git_segment}"$'\n› '

@@ -1326,8 +1326,7 @@ keep the relative order within the active and completed groups."
 
 (setq ns-use-thin-smoothing t)
 
-(unless (display-graphic-p)
-  (menu-bar-mode -1))
+(menu-bar-mode -1)
 
 (context-menu-mode)
 

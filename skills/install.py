@@ -14,7 +14,6 @@ ROOTS = (
     ".agents/skills",  # AA discovers this directly.
     ".codex/skills",
     ".claude/skills",
-    ".config/opencode/skills",
     ".config/poolside/skills",
     ".config/agent-skills",  # Preserve the former canonical paths.
 )
@@ -24,11 +23,6 @@ def links(home, names=NAMES):
     for root in ROOTS:
         for name in names:
             yield home / root / name, SOURCE / name
-    for name in names:
-        yield (
-            home / ".config/opencode/commands" / f"{name}.md",
-            SOURCE / "commands" / f"{name}.md",
-        )
 
 
 def main():
@@ -39,7 +33,7 @@ def main():
     home = args.home.expanduser().resolve()
     targets = list(links(home))
     for _, source in targets:
-        required = source / "SKILL.md" if source.is_dir() else source
+        required = source / "SKILL.md"
         if not required.is_file():
             parser.error(f"Missing source: {required}")
 
@@ -74,7 +68,7 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists() or path.is_symlink():
             save(path)
-        path.symlink_to(source, target_is_directory=source.is_dir())
+        path.symlink_to(source, target_is_directory=True)
         print(f"Linked {path} -> {source}")
     for path in retired:
         save(path)
